@@ -1,0 +1,556 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[left=24mm,right=24mm,top=20mm,bottom=21mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{ink}{HTML}{202A31}
+\definecolor{navy}{HTML}{193E50}
+\definecolor{teal}{HTML}{216D7F}
+\definecolor{muted}{HTML}{50616C}
+\definecolor{linegray}{HTML}{A9BAC2}
+\definecolor{wash}{HTML}{E8F3F6}
+\definecolor{feather}{HTML}{F5F8F9}
+
+\hypersetup{
+  pdftitle={Planar Graph Embeddings into L1: Column Model and Upper Bound},
+  pdfauthor={William Ng},
+  pdfsubject={CS-GY 6763 project manuscript draft}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em plus 0.10em minus 0.06em}
+\linespread{1.045}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+\captionsetup{width=0.96\linewidth}
+\allowdisplaybreaks[1]
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}
+  {-2.15ex \@plus -0.7ex \@minus -0.15ex}
+  {0.65ex \@plus 0.15ex}{\normalfont\Large\sffamily\bfseries\color{navy}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}
+  {-1.80ex \@plus -0.55ex \@minus -0.15ex}
+  {0.55ex \@plus 0.10ex}{\normalfont\large\sffamily\bfseries\color{navy}}}
+\makeatother
+
+\newcommand{\sysA}{\mathcal{A}}
+\newcommand{\sysB}{\mathcal{B}}
+\newcommand{\ind}{\mathbf{1}}
+\DeclareMathOperator{\Lipvert}{Lip_{\mathrm{vert}}}
+
+\tikzset{
+  every picture/.style={line cap=round,line join=round},
+  figtitle/.style={font=\small\sffamily\bfseries,text=navy,anchor=west},
+  fignote/.style={font=\small\sffamily,text=muted},
+  graphvertex/.style={circle,draw=navy,fill=white,minimum size=6mm,inner sep=1.2pt},
+  emphasizedvertex/.style={graphvertex,draw=teal,fill=wash},
+  edge/.style={draw=navy,line width=0.85pt},
+  walk/.style={draw=teal,line width=1.4pt,-{Stealth[length=2mm]}},
+  switch/.style={draw=teal,densely dashed,line width=0.9pt},
+  axis/.style={line width=0.65pt,draw=muted,-{Stealth[length=1.6mm]}},
+  metricmark/.style={draw=teal,line width=1pt,circle,minimum size=3.0pt,inner sep=0pt}
+}
+
+\begin{document}
+\color{ink}
+
+{\sffamily\small\bfseries\color{teal} CS-GY 6763 \quad FALL 2026 \par}
+\vspace{0.35em}
+{\LARGE\bfseries\color{navy} Planar Graph Embeddings into \(L_1\)\par}
+{\large Column Model and Upper Bound\par}
+\vspace{0.35em}
+{\sffamily\small
+  \textbf{William Ng} (wn2147) \quad New York University\par
+  Team project with Michael Blanchette (mdb9910)\par
+}
+\vspace{0.35em}
+{\color{linegray}\hrule}
+\vspace{0.40em}
+
+\section{Why height alone loses distance}
+\label{sec:motivation}
+
+Let \(G=(V,E)\) be a finite connected planar graph with positive real edge
+lengths, and let \(d_G\) be its shortest-path distance. The planar embedding
+theorem gives a map \(f\) from \(V\) into real \(L_1\) and a universal constant
+\(C\) such that
+\[
+  d_G(x,y)\ \le\ \|f(x)-f(y)\|_1\ \le\ C\,d_G(x,y)
+  \qquad (x,y\in V).
+\]
+The same \(C\) works for all graph sizes and positive edge lengths. Earlier
+work gave an \(O(\sqrt{\log n})\) bound for general \(n\)-vertex planar graphs
+and constant bounds for restricted classes such as series-parallel graphs.
+An \(L_1\) distance on a finite set can be written as a weighted sum
+of cuts. Each cut contributes its weight when the two points lie on
+opposite sides. This representation connects the theorem to
+multicommodity flow \cite[Thm.~1.1 and \S\S1.1--1.2]{planar}.
+
+Fix a root \(o\) and give each vertex its shortest-path height
+\(h(v)=d_G(o,v)\). For a four-vertex tree, take edges \(or,ru,rv\) of lengths
+\(1,2,2\). The leaves \(u,v\) both have height \(3\), so their height
+difference is zero. Their path through \(r\) has length \(2+2=4\). A
+representation has to remember which branch a point belongs to as well as
+its height.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=0.77cm]
+  \node[graphvertex] (root) at (2.22,0.19) {\(o\)};
+  \node[graphvertex] (branch) at (2.22,1.14) {\(r\)};
+  \node[emphasizedvertex] (leafu) at (1.00,2.71) {\(u\)};
+  \node[emphasizedvertex] (leafv) at (3.44,2.71) {\(v\)};
+  \draw[edge] (root) -- node[right=4pt] {\(1\)} (branch);
+  \draw[teal,line width=1.25pt] (branch) -- node[left=3pt] {\(2\)} (leafu);
+  \draw[teal,line width=1.25pt] (branch) -- node[right=3pt] {\(2\)} (leafv);
+  \draw[linegray,densely dashed] (1.32,2.71) -- (3.12,2.71);
+  \node[figtitle] at (4.24,2.72) {Both leaves are at height \(3\).};
+  \node[fignote,anchor=west] at (4.24,1.72)
+    {Height difference \(\lvert 3-3\rvert=0\)};
+  \node[fignote,anchor=west] at (4.24,0.88)
+    {Length of the highlighted path \(2+2=4\)};
+\end{tikzpicture}
+\end{center}
+
+\textbf{Scope.}
+Sections~\ref{sec:columns}--\ref{sec:upper} work through OpenAI's column
+construction (Proposition~2.3), outerplanarity argument (Lemma~2.7), and
+upper-bound argument (Section~3). We use the cited portal lemma to connect
+the geometry to the later interpolation step. Our tree and threshold
+examples illustrate the construction. The theorem and proof techniques
+are from \cite{planar}.
+
+\textbf{Proof roadmap.}
+Columns preserve the original metric while making every path a sequence
+of vertical moves and zero-cost switches. We first bound how much the
+\(L_1\) coordinates change on one vertical move. We then show why that
+bound survives local changes and component refinement. The second half
+of the team's argument supplies the lower bound using local separation
+and the multiscale argument.
+
+\clearpage
+\section{The noncrossing column model}
+\label{sec:columns}
+
+A \emph{column} in the paper's model is a copy of the real height line.
+A \emph{switch} identifies two points on different columns at the same
+height. Moving along a column costs the absolute height change. Changing
+columns at a switch costs zero because the two representatives are the
+same point in the quotient. Write \(X\) for the resulting space and \(d\)
+for its path metric. Proposition~2.3 realizes the geometric graph, with
+each edge treated as an interval of its given length, inside \(X\).
+On the original vertices, \(d=d_G\)
+\cite[Def.~2.1 and Prop.~2.3]{planar}.
+
+\subsection{Splitting a non-tree edge}
+
+Choose a shortest-path spanning tree \(T\) from \(o\). Along each tree
+edge away from the root, height increases by the edge length. For a non-tree edge
+\(e=uv\) of length \(\ell_e\), attach one upward branch at \(u\) and one at
+\(v\), with lengths
+\[
+ a_u=\frac{\ell_e+h(v)-h(u)}2,
+ \qquad
+ a_v=\frac{\ell_e+h(u)-h(v)}2.
+\]
+The triangle inequality gives \(|h(u)-h(v)|\le\ell_e\), so these lengths
+are nonnegative. Both branches end at height
+\(H_e=(\ell_e+h(u)+h(v))/2\), and \(a_u+a_v=\ell_e\). Identifying the tips
+there recovers the original edge as an interval of length \(\ell_e\).
+Doing this for every non-tree edge recovers the geometric graph before
+the extra column tails are added.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[figtitle] at (0.15,3.42) {(a) Weighted triangle};
+  \node[figtitle] at (6.54,3.42) {(b) Two columns after splitting \(uv\)};
+
+  \node[graphvertex] (u) at (1.05,2.42) {\(u\)};
+  \node[graphvertex] (v) at (4.55,2.42) {\(v\)};
+  \node[graphvertex] (o) at (2.80,0.48) {\(o\)};
+  \draw[edge] (o) -- node[left=3pt] {\(2\)} (u);
+  \draw[edge] (o) -- node[right=3pt] {\(3\)} (v);
+  \draw[teal,line width=1.3pt] (u) -- node[above=3pt] {\(3\)} (v);
+
+  \draw[axis] (6.98,0.33) -- (6.98,3.00);
+  \node[fignote,anchor=east] at (6.87,2.95) {\(h\)};
+  \foreach \h/\y in {0/0.46,2/1.54,3/2.08,4/2.62}
+    \draw[muted] (6.90,\y) -- (7.05,\y)
+      node[left=4pt,font=\small,anchor=east] at (6.94,\y) {\(\h\)};
+
+  \draw[edge] (8.17,0.46) -- (8.17,1.54);
+  \draw[edge] (11.66,0.46) -- (11.66,2.08);
+  \draw[walk] (8.17,1.54) -- (8.17,2.62);
+  \draw[walk] (11.66,2.62) -- (11.66,2.08);
+  \draw[switch] (8.17,2.62) -- (11.66,2.62)
+    node[midway,above=4pt,fignote] {switch at \(H_e=4\)};
+  \draw[switch] (8.17,0.46) -- (11.66,0.46)
+    node[midway,below=4pt,fignote] {shared root};
+  \fill[teal] (8.17,2.62) circle[radius=1.7pt];
+  \fill[teal] (11.66,2.62) circle[radius=1.7pt];
+  \node[graphvertex] at (8.17,0.46) {\(o\)};
+  \node[graphvertex] at (11.66,0.46) {\(o\)};
+  \node[graphvertex] at (8.17,1.54) {\(u\)};
+  \node[graphvertex] at (11.66,2.08) {\(v\)};
+  \node[fignote,anchor=west] at (8.38,2.05) {up \(2\)};
+  \node[fignote,anchor=west] at (11.88,2.35) {down \(1\)};
+\end{tikzpicture}
+\caption{The non-tree edge has length \(3\). Its two branches reach height
+  \(4\) from heights \(2\) and \(3\), giving a path of length \(2+0+1=3\).
+  Diagram redrawn from the example in \cite[Fig.~1]{planar}.}
+\label{fig:columns}
+\end{figure}
+
+\subsection{Why the switches do not cross}
+
+Let \(\widetilde T\) be the tree with the new branches, before its paired
+tips are identified. Assign one column to each root-to-leaf path and
+order the columns by the cyclic order of the leaves in a plane drawing.
+The leaves descending from a tree point form a consecutive block.
+Switches between consecutive columns in that block identify all copies
+of the point along the shared tree prefix.
+
+For a non-tree edge, the two new branches can be drawn as short initial
+pieces of that edge in a small closed disk neighborhood of
+\(\widetilde T\). The portions outside the disk are disjoint arcs in the
+complementary disk on the sphere. Two such arcs with alternating
+boundary endpoints would have to intersect. Thus the links pairing
+their tips are noncrossing in the cyclic order. The shared-prefix links
+join cyclic neighbors, so they also create no crossings.
+
+If \(|h(u)-h(v)|=\ell_e\), one new branch has length zero. Keep it as a
+separate topological arc until the metric quotient, which preserves its
+place in the leaf order. Each leaf column belongs to at most one paired
+tip, and its shared-prefix switches are at or below that tip. Hence a
+non-neighbor link has a terminal switch, above which neither endpoint
+column has a switch. An excursion into a separate infinite tail must
+return through the same attachment point, so adding tails cannot
+shorten distances \cite[Prop.~2.3]{planar}.
+
+\clearpage
+\section{What outerplanarity gives us}
+\label{sec:outerplanarity}
+
+For a closed interval of heights \(I\), let \(G_I\) have one vertex for each
+column and one edge for each link with a switch in \(I\). This is the
+paper's \emph{active column graph} for the band. Lemma~2.7 says that
+\(G_I\) is outerplanar and has no \(K_{2,3}\) minor. We need this
+obstruction because the paper uses it to limit the number of entrance
+locations that its interpolation must handle \cite[Lems.~2.7 and~2.9]{planar}.
+
+\textbf{Proof of Lemma 2.7.}
+Put the columns around a circle and draw each link in \(G_I\) as a chord.
+The noncrossing order keeps chord interiors disjoint, and every vertex
+lies on the boundary of the outer face. On the sphere, add a new vertex
+\(q\) in the complementary disk and join it to all boundary vertices by
+a star drawn inside that disk. This gives a planar cone graph.
+
+If \(G_I\) had a \(K_{2,3}\) minor, we could make the same deletions and
+contractions in the cone graph, retaining \(q\) and an edge from \(q\)
+to each surviving branch set. In the resulting minor, put \(q\) on the
+side of size two and keep its three edges to the other side. The six
+vertices now contain a \(K_{3,3}\) subgraph. Euler's formula bounds a
+simple bipartite planar graph on six vertices by \(2\cdot6-4=8\)
+edges. This subgraph has nine, a contradiction.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[figtitle] at (0.34,3.14) {(a) An outerplanar chord drawing};
+  \node[figtitle] at (6.42,3.14) {(b) The subgraph forced by the minor};
+  \draw[densely dashed,linegray,line width=.75pt] (2.74,1.43) circle[radius=1.10];
+  \foreach \idx/\angle in {1/90,2/30,3/-30,4/-90,5/-150,6/150}{
+    \coordinate (p\idx) at ({2.74+1.10*cos(\angle)},{1.43+1.10*sin(\angle)});
+  }
+  \foreach \a/\b in {1/3,3/5,5/1,1/6}
+    \draw[edge] (p\a) -- (p\b);
+  \foreach \idx in {1,2,3,4,5,6}
+    \node[graphvertex] at (p\idx) {\(\idx\)};
+
+  \foreach \i/\y in {1/2.36,2/1.46,3/0.56}{
+    \coordinate (l\i) at (7.76,\y);
+    \coordinate (r\i) at (10.06,\y);
+  }
+  \foreach \i in {1,2}{
+    \foreach \j in {1,2,3}
+      \draw[edge] (l\i) -- (r\j);
+  }
+  \foreach \j in {1,2,3}
+    \draw[teal,line width=1.0pt] (l3) -- (r\j);
+  \node[graphvertex] at (l1) {\(a\)};
+  \node[graphvertex] at (l2) {\(b\)};
+  \node[emphasizedvertex] at (l3) {\(q\)};
+  \foreach \j in {1,2,3}
+    \node[graphvertex] at (r\j) {\(\j\)};
+  \node[fignote,anchor=west,align=left] at (10.59,1.43)
+    {\(9\) edges\\ at most \(8\) if planar};
+\end{tikzpicture}
+\caption{All column vertices in the chord drawing are on the outer face.
+  The hypothetical \(K_{2,3}\) minor would force the bipartite subgraph
+  on the right, including the three highlighted edges from \(q\).}
+\label{fig:cone}
+\end{figure}
+
+\textbf{How the paper uses the obstruction.}
+Lemma~2.9 is a cited result. In a band \(J\) of width \(a\) and midpoint
+height \(H_*\), let \(b_i=d_J(o,(i,H_*))\) be the distance from a
+basepoint \(o\) to column \(i\)'s midpoint using paths in the band.
+In \(G_J\), keep the columns with \(b_i\ge t\) and take a connected
+component. An entrance is a column in that component with a neighbor
+of radial value below \(t\). When there are
+entrances, at most two of their midpoints suffice to cover all the
+entrance columns within band distance \(200a\). The proof's obstruction is
+that three sufficiently separated entrances would give three disjoint
+connectors between the high component and a connected low region.
+Contracting the two regions and the three nonempty connector interiors
+would give a forbidden \(K_{2,3}\) minor. The portals help local formulas
+agree near entrances in the paper's interpolation step
+\cite[Lem.~2.9 and Thm.~4.1]{planar}.
+
+\section{Threshold sets and the upper bound}
+\label{sec:upper}
+
+A label \(\omega\) specifies a cut: a point belongs to that cut if its
+assigned set contains \(\omega\). The contribution to the distance
+between two points is the measure of labels for which exactly one point
+belongs. For example, for System \(A\) this is
+\(\mu(\sysA_v\triangle\sysA_w)\), where \(\triangle\) denotes symmetric
+difference. The paper runs two systems, \(A\) and \(B\), so the later
+separation step can use either system's labels
+\cite[\S\S3.1 and~3.3]{planar}.
+
+\clearpage
+\subsection{What a label records}
+
+Within each system, all labels live in the same space
+\(\Omega=\mathbb R\times\{-1,1\}^{\mathbb N}\), with Lebesgue measure in
+the first coordinate and independent fair signs in the others. The
+paper calls a region with shared local data a \emph{chart}. A chart
+specifies a height band, a field \(P\) on the relevant band component,
+and label functions \(Z,\sigma\). Their joint measure is Lebesgue
+measure in \(Z\) times a fair sign \(\sigma\). The region can be
+disconnected. For one system, with its fixed \(\kappa>0\), write the
+cutoff and active label set at \(v\) as
+\[
+  T_\sigma(v)=h(v)+\sigma\kappa P(v),
+  \qquad
+  \sysA_v=\{\omega: Z(\omega)<T_{\sigma(\omega)}(v)\}.
+\]
+System \(B\) uses the same form with its own chart data. The initial
+chart has \(P=0\), so activity depends on height alone
+\cite[\S3.1]{planar}.
+
+\subsection{Why the fair-sign average recovers vertical length}
+\label{sec:coin}
+
+Take two points \(w,v\) on one column with a shared chart,
+\(h(w)=1\), \(h(v)=4\), \(\kappa P(w)=2\), and \(\kappa P(v)=3\).
+For a fixed sign, the thresholds activating exactly one point are
+between the two cutoffs. If the sign is \(+1\), the cutoffs are \(3,7\)
+and the interval has length \(4\). If the sign is \(-1\), the cutoffs
+are \(-1,1\) and the length is \(2\). The fair sign gives both rows
+weight \(1/2\), so the average length is \(3\)
+(Figure~\ref{fig:coin}). The coin chooses the sign. Lebesgue measure
+gives the intervals their lengths.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[figtitle] at (0.14,3.16) {Sign};
+  \node[figtitle] at (2.66,3.16) {Threshold \(Z\) on a common scale};
+  \node[figtitle] at (10.60,3.16) {Interval length};
+
+  \foreach \sgn/\y/\lo/\hi/\cost in {+/2.36/3/7/4,-/1.12/-1/1/2}{
+    \pgfmathsetmacro{\leftcut}{2.67+0.74*(\lo+2)}
+    \pgfmathsetmacro{\rightcut}{2.67+0.74*(\hi+2)}
+    \node[fignote,anchor=west,align=left] at (0.14,\y)
+      {\(\sigma=\sgn1\)\\ weight \(1/2\)};
+    \fill[wash] (\leftcut,{\y-0.18}) rectangle (\rightcut,{\y+0.18});
+    \draw[axis] (2.62,\y) -- (10.38,\y);
+    \foreach \tickval in {-2,-1,0,1,2,3,4,5,6,7,8}{
+      \pgfmathsetmacro{\axisx}{2.67+0.74*(\tickval+2)}
+      \draw[linegray,line width=0.52pt] (\axisx,{\y-0.061}) -- (\axisx,{\y+0.061});
+      \node[fignote,anchor=north] at (\axisx,{\y-0.16}) {\scriptsize \(\tickval\)};
+    }
+    \draw[teal,line width=1.7pt] (\leftcut,\y) -- (\rightcut,\y);
+    \node[metricmark,fill=teal] at (\leftcut,\y) {};
+    \node[metricmark,fill=white] at (\rightcut,\y) {};
+    \node[fignote,above=3.8pt] at (\leftcut,\y) {\(T_{\sgn}(w)\)};
+    \node[fignote,above=3.8pt] at (\rightcut,\y) {\(T_{\sgn}(v)\)};
+    \node[anchor=west,font=\large\sffamily\bfseries,text=teal] at (10.74,\y) {\(\cost\)};
+  }
+  \node[fill=feather,rounded corners=2pt,inner xsep=8pt,inner ysep=4pt,
+    font=\small\sffamily,text=navy] at (6.56,0.16)
+    {\textbf{Average length}\quad \(\tfrac12(4)+\tfrac12(2)=3\)};
+\end{tikzpicture}
+\caption{The shaded interval in each row contains exactly the thresholds
+  that separate \(w\) from \(v\). The sign changes the interval length,
+  and averaging gives the height difference \(4-1=3\).}
+\label{fig:coin}
+\end{figure}
+
+\textbf{Lemma 3.1.}
+For two points with the same chart variables, put
+\(a=h(v)-h(w)\) and \(b=\kappa(P(v)-P(w))\). As in the example,
+conditioning on the sign reduces the measure to an interval length:
+\begin{align}
+  \mu(\sysA_v\triangle\sysA_w)
+    &= \tfrac12|a+b|+\tfrac12|a-b| \notag\\
+    &= \max\{|a|,|b|\}.
+  \label{eq:vertical}
+\end{align}
+For the last equality, changing signs or exchanging \(a,b\) preserves
+the expression. We can therefore take \(a\ge |b|\), in which case the
+average is \(a\).
+
+On a vertical interval, assume \(\kappa\Lipvert(P)<1\), where
+\(\Lipvert\) is the Lipschitz constant along columns. For distinct heights
+with \(v\) above \(w\), this gives \(a>|b|\). Both sign cutoffs then
+increase with height. The active sets are nested and
+\eqref{eq:vertical} gives exactly the vertical length. A field that
+respects switches assigns the same value at both representatives of a
+switch. The label set therefore stays the same there. Equation
+\eqref{eq:vertical} also shows why a field can help with separation:
+when two same-chart points have equal height, its distance is
+\(\kappa|P(v)-P(w)|\) \cite[Lem.~3.1]{planar}.
+
+\clearpage
+\textbf{Rebasing a height-only branch.}
+If \(P(v)=\psi(h(v))\) and \(\kappa\operatorname{Lip}(\psi)<1\),
+let \(\phi_\sigma(H)=H+\sigma\kappa\psi(H)\). This is an increasing
+bijection of \(\mathbb R\) for each sign. Put
+\(Z'=\phi_\sigma^{-1}(Z)\), so \(Z<\phi_\sigma(h(v))\) holds exactly
+when \(Z'<h(v)\). For any \(s<t\), the \(Z'\)-measure of \((s,t)\) is
+the average of \(\phi_+(t)-\phi_+(s)\) and
+\(\phi_-(t)-\phi_-(s)\), namely \(t-s\). Because \(Z'\) depends on the
+old threshold and sign, an unused sign coordinate is independent of
+\(Z'\). The new chart has field
+zero, the required joint measure, and the same assigned label sets
+\cite[Lem.~3.1]{planar}.
+
+\subsection{Matching the boundary of a local update}
+
+A clipping update takes the maximum of the old comparison field and a
+proposal, expressed in the old chart variables. The proposal is at or
+below the old value at the domain boundary and at switches leading out
+of the domain. The maximum then agrees with the old value at each of
+those places. The slope bounds and switch agreement inside the domain
+give the local nesting and length bound from Lemma~3.1. A boundary-zero
+perturbation in System \(B\) uses the same argument when its new field
+satisfies these conditions \cite[\S3.2]{planar}.
+
+For example, compare points of heights \(2\) and \(6\) in updated
+intervals \([1,3]\) and \([5,7]\). Go from \(2\) to the matched endpoint
+\(3\), use the old bound from \(3\) to \(5\), and go from \(5\) to \(6\)
+in the second interval. The three charges sum to at most \(1+2+1=4\).
+The label sets are also nested along this chain. For any vertical pair,
+one can use the same endpoint argument if the points lie in different
+updated pieces. This is the paper's \emph{exact gluing} step.
+
+The resulting invariant is global: every vertical move costs at most
+its length in label-set distance, and every switch costs zero. Sum
+along a path and take the shortest-path infimum to get
+\[
+  \mu(\sysA_x\triangle\sysA_y)\le d(x,y),
+  \qquad
+  \mu(\sysB_x\triangle\sysB_y)\le d(x,y).
+\]
+
+\subsection{Refining System \(A\)}
+\label{sec:refinement}
+
+The initial threshold rule assigns the same set to the two leaves in
+the tree example. For any threshold \(Z\in(1,3)\), both leaves are active
+and all switches along the shared prefix are inactive. Thus the two
+leaves are in different active column components. This distinction is
+what Lemma~3.2 uses.
+
+\textbf{Component refinement.}
+Fix a label. Form a graph on the columns using the switches active
+for that label. Assign an inactive point the zero vector. Assign an
+active point the unit vector of its column's component. Along one
+column the vector can change only when activity changes, so its
+vertical cost is the original indicator cost. A switch has equal
+vectors at both representatives: both are zero if it is inactive, and
+both are in the same component if it is active. The path argument
+therefore bounds the refined distance by \(d\) after integration.
+Each coordinate is measurable: a link is active exactly when its
+highest switch is active, and there are finitely many columns.
+
+In the four-vertex tree, at each threshold in \((1,3)\) the two leaves
+receive different unit vectors, so their \(\ell_1\) distance is \(2\).
+For \(Z<1\) they share a component, and for \(Z>3\) they are both
+inactive. The refined distance is \(2(3-1)=4\).
+
+The general certificate uses a non-neighbor link with an inactive
+terminal switch. Nesting makes every switch on its endpoint columns
+inactive. Any column path from one strict side of the link to the
+other must visit an endpoint column, by noncrossing. An active path
+cannot do this, so active points strictly on opposite sides receive
+different unit vectors and contribute \(2\) for that label. The paper
+applies the refinement to System \(A\) once, after the final scale.
+System \(B\) retains its original indicators
+\cite[Lem.~3.2]{planar}.
+
+\clearpage
+\subsection{Anchoring the \(L_1\) map}
+
+A raw indicator can have infinite integral. Fix a reference vertex
+\(v_0\) and subtract its assignment in both systems. For example, the
+difference of indicators of \((-\infty,6)\) and \((-\infty,2)\) is
+supported on \([2,6)\). In general the upper bound controls the norm
+of the difference by \(d(x,v_0)\), for the refined vectors as well
+as the indicators. Subtracting the same assignment at every point
+preserves every pairwise difference. Taking the direct sum of
+refined \(A\) and unrefined \(B\) gives, on the original vertices,
+\begin{equation}
+  \|F(x)-F(y)\|_1
+    \le d_G(x,y)+d_G(x,y)=2d_G(x,y).
+  \label{eq:upper}
+\end{equation}
+This bound holds for each realization before the final rescaling
+\cite[Lem.~3.2 and \S9.3]{planar}.
+
+\section{What remains for the lower bound}
+\label{sec:handoff}
+
+At its designated scale \(r\), a pair with distance in \([r,2r)\)
+needs a positive chance of gaining separation. Proposition~9.2
+bounds the chance that one earlier update splits a small ball that was
+in one chart in each system. Applying this bound over coarser scales
+gives a positive probability that the pair is still eligible at scale
+\(r\). The interpolation theorem and its comparison
+corollary help control changes in the selected formula across a small
+ball. Proposition~9.1 then supplies a chance of successful separation
+at scale \(r\), together with a bound on how much any label set moves
+at a later step \cite[Thm.~4.1, Cor.~4.6 and Props.~9.1--9.2]{planar}.
+
+Section~9.3 uses widely spaced scales so the later movements cannot
+erase the gain. For a component certificate, the movement bound is
+needed at the two vertices and at the inactive tip from
+Section~\ref{sec:refinement}. The paper then averages over the schedules
+and their outcomes by a weighted direct sum. Equation~\eqref{eq:upper}
+survives this averaging because it holds in each outcome. The local
+estimates and the full multiscale lower-bound argument are the portion
+assigned to Michael Blanchette in the team manuscript
+\cite[\S9.3]{planar}.
+
+\begin{thebibliography}{1}
+\bibitem{planar}
+OpenAI.
+\newblock \emph{Planar Graph Metrics Embed into \(L_1\) with Constant Distortion}.
+\newblock OpenAI Math Release preprint, September 23, 2026.
+\newblock \href{https://github.com/openai/math/blob/main/preprints/Planar-Graph-Metrics-Embed-into-L1-with-Constant-Distortion-September-23-2026/paper.pdf}{Paper PDF}.
+\end{thebibliography}
+
+\end{document}
